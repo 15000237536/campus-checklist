@@ -165,9 +165,10 @@ window.__streamText(params, onDelta)     // → Promise<string>
 1. **挂载时机**：成员 1 的脚本块必须排在界面层脚本块**之后**、`</body>` 之前（当前顺序正确）。不能把它挪进界面层的 IIFE 里。
 2. **`sink` 契约**：确认 `botBubble()` 返回对象始终有 `append` / `replace` / `finish`；`append` 收到的是纯文本增量（不是 JSON、不带 markdown 包装）。
 3. **只读**：在面板里问一句后刷新页面，核对清单条数、完成状态、`localStorage` 均未变化；逻辑层不得出现 `persist` / `saveState` / `removeTask` 等写操作。
-4. **功能验证地址（当前最重要的待办）**：本仓库的集成版**只部署到了 GitHub Pages**；`campus-guest-checklist-93196` 那个小组应用链接目前**仍是改动前的旧版**（292,110 字节，无 `buildContext`、无 `aiChatResponder`）。联调前需先把本仓库的 `index.html` **发布（更新）到 93196 应用**，再由成员 2 按分工完成 ⑥ 发布与测试记录。
-   - 不要在 GitHub Pages 版测 AI 问答：云端网关按 `publishableKey` 校验来源域名，`*.github.io` 下模型请求和登录接口大概率返回 403。
-   - 93196 是 WorkBuddy 发布的独立云应用，本地暂无它的发布源目录；用新目录重新发布会换掉分享链接并可能破坏同源云调用，因此建议由持有该应用本地源目录/发布权限的成员 2 原地更新。
+4. **功能验证地址（当前最重要的待办）**：本仓库的集成版**只部署到了 GitHub Pages**；`campus-guest-checklist-93196` 小组应用目前**仍是改动前的旧版**（292,110 字节，无 `buildContext`、无 `aiChatResponder`）。联调前必须先把 `index.html` **原地更新到 93196 应用**，再由成员 2 按分工完成 ⑥ 发布与测试记录。
+   - **实测（2026-12-12）**：93196 的 LLM 接口 `/.cloud/llm/chat/completions` 同源 POST 返回 `200` + SSE；带其他 `Origin` 一律 `403 access_denied: the request origin is not allowed for this client`。所以 GitHub Pages 和任何其他 `*.app.workbuddy.host` 子域都**不能复用 93196 的 `__CLOUD_CONFIG__`**，登录回跳同样只认已登记域名。
+   - 这台机器没有 93196 应用的发布身份（部署历史 / `.genie` / `applications.yaml` 里只有另外 3 个应用），因此**无法从这里原地覆盖**，重新发布只会得到新域名。
+   - 完整操作步骤见 **[`恢复问答-操作说明.md`](./恢复问答-操作说明.md)**：含按 shareLink 反查原发布目录的命令、原地重发布步骤、验收清单与报错对照。
 5. **边界用例**：`__campusAgent.buildContext()` 控制台输出是否只含未完成项、按截止时间升序、无截止排最后、已脱敏；再实问「这周有什么要交的」「哪些已经逾期」，确认回答不编造、按北京时间周一至周日计算。
 
 ### 成员 1 交给成员 3 的东西
