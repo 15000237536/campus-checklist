@@ -687,7 +687,7 @@ footer kbd{font-size:10px}
 
 /* ---------- 个人任务清单（右下角） ---------- */
 .personal-dock{
-  position:fixed;right:22px;bottom:92px;z-index:101;
+  position:fixed;right:22px;bottom:184px;z-index:101;
   display:flex;flex-direction:column;width:fit-content;
   background:color-mix(in srgb,var(--surface) 94%,transparent);
   border:1px solid var(--line);border-radius:18px;
@@ -1546,7 +1546,7 @@ html[data-theme="dark"] .auth-spin{border-color:#0e111a3d;border-top-color:#0e11
 
 /* ---------- 清单问答（1号成员 AI 逻辑 + 简单聊天入口） ---------- */
 #agentFab{
-  position:fixed;right:24px;bottom:92px;z-index:99;
+  position:fixed;right:22px;bottom:112px;z-index:9999;
   border:1px solid var(--line);border-radius:999px;padding:11px 16px;
   background:var(--surface);color:var(--ink);font-weight:700;
   box-shadow:var(--shadow-pop);cursor:pointer;
@@ -1570,9 +1570,10 @@ html[data-theme="dark"] .auth-spin{border-color:#0e111a3d;border-top-color:#0e11
 #agentSend{border:0;border-radius:10px;padding:0 16px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer}
 #agentSend:disabled{opacity:.55;cursor:wait}
 .agent-tip{font-size:11px;color:var(--muted);margin:8px 2px 0}
-body.auth-locked #agentFab{visibility:hidden}
+body.auth-locked #agentFab{visibility:visible}
 @media(max-width:720px){
   #agentFab{right:16px;bottom:82px}
+  .personal-dock{right:16px;bottom:148px}
   #agentDialog{padding:14px}
 }
 
@@ -6370,8 +6371,11 @@ loadRemote().then(()=>{
     }
 
     openBtn.addEventListener("click", () => {
-      if(document.body.classList.contains("auth-locked")) return;
       if(!dialog.open) dialog.showModal();
+      if(document.body.classList.contains("auth-locked")){
+        addMessage("请先完成登录或进入游客体验，再使用清单问答。", "assistant error");
+        return;
+      }
       input.focus();
     });
     closeBtn.addEventListener("click", () => dialog.close());
