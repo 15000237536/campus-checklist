@@ -1543,6 +1543,39 @@ html[data-theme="dark"] .auth-spin{border-color:#0e111a3d;border-top-color:#0e11
   .auth-input input{height:42px}
   .auth-submit{height:44px}
 }
+
+/* ---------- 清单问答（1号成员 AI 逻辑 + 简单聊天入口） ---------- */
+#agentFab{
+  position:fixed;right:24px;bottom:92px;z-index:99;
+  border:1px solid var(--line);border-radius:999px;padding:11px 16px;
+  background:var(--surface);color:var(--ink);font-weight:700;
+  box-shadow:var(--shadow-pop);cursor:pointer;
+}
+#agentFab:hover{transform:translateY(-2px)}
+#agentDialog{width:min(520px,calc(100% - 24px));padding:18px}
+#agentDialog h2{margin:0;font-size:19px}
+.agent-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.agent-close{border:0;background:transparent;color:var(--muted);font-size:20px;cursor:pointer}
+#agentMessages{
+  height:min(48vh,420px);min-height:220px;overflow:auto;
+  display:flex;flex-direction:column;gap:10px;margin:14px 0;padding:12px;
+  border:1px solid var(--line);border-radius:14px;background:var(--surface-2);
+}
+.agent-msg{max-width:90%;padding:10px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:13px}
+.agent-msg.user{align-self:flex-end;background:var(--primary);color:#fff}
+.agent-msg.assistant{align-self:flex-start;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.agent-msg.error{color:#b42318;border-color:#f2b8b5}
+.agent-input-row{display:flex;gap:8px}
+#agentQuestion{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--surface);color:var(--ink)}
+#agentSend{border:0;border-radius:10px;padding:0 16px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer}
+#agentSend:disabled{opacity:.55;cursor:wait}
+.agent-tip{font-size:11px;color:var(--muted);margin:8px 2px 0}
+body.auth-locked #agentFab{visibility:hidden}
+@media(max-width:720px){
+  #agentFab{right:16px;bottom:82px}
+  #agentDialog{padding:14px}
+}
+
 </style>
 </head>
 <body class="auth-locked">
@@ -2155,6 +2188,28 @@ html[data-theme="dark"] .auth-spin{border-color:#0e111a3d;border-top-color:#0e11
 
 <div id="dropOverlay">松手，立刻录入 📥</div>
 <canvas id="confetti"></canvas>
+
+
+<button id="agentFab" type="button" aria-haspopup="dialog">💬 清单问答</button>
+
+<dialog id="agentDialog" aria-label="清单问答">
+  <div class="agent-head">
+    <div>
+      <h2>清单问答</h2>
+      <p>只读问答 · 根据当前未完成清单回答，不会修改或删除事项。</p>
+    </div>
+    <button class="agent-close" id="agentClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div id="agentMessages" aria-live="polite">
+    <div class="agent-msg assistant">你好！我可以帮你查看待办事项。试着问我：「这周有什么要交的？」</div>
+  </div>
+  <form id="agentForm" class="agent-input-row">
+    <input id="agentQuestion" type="text" maxlength="200"
+      placeholder="问一句，比如：这周有什么要交的？" autocomplete="off" required>
+    <button id="agentSend" type="submit">发送</button>
+  </form>
+  <div class="agent-tip">回答只依据当前清单；如果清单没有相关信息，我会明确说明。</div>
+</dialog>
 
 <button id="fab" title="录入待办（快捷键 N）" aria-label="录入待办">＋</button>
 
@@ -6233,34 +6288,24 @@ loadRemote().then(()=>{
     return `${g("year")}-${g("month")}-${g("day")} ${g("hour")}:${g("minute")}`;
   }
 
-  /* ② 每次提问现场读取最新清单：只取未完成 → 按截止时间排序 → 拼成简洁文字 */
+  /* ② 读取未完成事项，并整理成 AI 能看懂的文字 */
   function buildContext(){
-    const now = new Date();
-    const today = chinaDateValue(now);        // 复用主脚本的「北京时间 YYYY-MM-DD」
-    const weekday = new Intl.DateTimeFormat("zh-CN",{
-      timeZone:"Asia/Shanghai", weekday:"short"
-    }).format(now);
-
-    const list = tasks()                       // 内置 + 云端 + 自定义，已排除软删除、已套用手动改的 DDL
-      .filter(task => !state.completed[task.id]) // 只取未完成
+    const unfinished = tasks()
+      .filter(task => !state.completed[task.id])
       .sort((a, b) => {
-        const at = agentTime(a.deadline), bt = agentTime(b.deadline);
-        return (at === null ? Infinity : at) - (bt === null ? Infinity : bt);
+        const dateA = agentTime(a.deadline) ?? Infinity;
+        const dateB = agentTime(b.deadline) ?? Infinity;
+        return dateA - dateB;
       })
       .slice(0, AGENT_LIMITS.maxTasks);
 
-    const lines = list.map(task => {
-      const t = agentTime(task.deadline);
-      return "- " + String(task.title || "").trim() + " · " +
-             (t === null ? "无截止日期" : "截止 " + agentDate(t)) +
-             " · " + (task.category || "未分类");
+    const taskLines = unfinished.map(task => {
+      const deadline = agentTime(task.deadline);
+      const dateText = deadline === null ? "无截止日期" : agentDate(deadline);
+      return `- ${task.title} | ${dateText} | ${task.category || "未分类"}`;
     });
 
-    return [
-      `今天是 ${today}（${weekday}），北京时间。`,
-      `下面是当前清单里 ${list.length} 条未完成事项，已按截止时间从早到晚排列：`,
-      ...(lines.length ? lines : ["（清单里目前没有未完成事项）"])
-    ].join("\n");
+    return `今天：${chinaDateValue(new Date())}\n未完成事项：\n${taskLines.join("\n") || "暂无"}`;
   }
 
   /* ③ 把「上下文 + 用户问题」发给云端大模型，系统提示锁死「只根据清单、不编造」
@@ -6300,6 +6345,83 @@ loadRemote().then(()=>{
 
   /* 暴露给 3 号的界面代码；不改任何 DOM、样式或数据 */
   window.__campusAgent = { buildContext, askAgent, AGENT_LIMITS };
+
+
+  /* 清单问答界面：调用上方 1 号成员提供的 window.__campusAgent 接口 */
+  (function setupCampusAgentUI(){
+    const openBtn = document.getElementById("agentFab");
+    const dialog = document.getElementById("agentDialog");
+    const closeBtn = document.getElementById("agentClose");
+    const form = document.getElementById("agentForm");
+    const input = document.getElementById("agentQuestion");
+    const sendBtn = document.getElementById("agentSend");
+    const messagesNode = document.getElementById("agentMessages");
+    if(!openBtn || !dialog || !form || !input || !sendBtn || !messagesNode) return;
+
+    const history = [];
+
+    function addMessage(text, role){
+      const bubble = document.createElement("div");
+      bubble.className = "agent-msg " + role;
+      bubble.textContent = text;
+      messagesNode.appendChild(bubble);
+      messagesNode.scrollTop = messagesNode.scrollHeight;
+      return bubble;
+    }
+
+    openBtn.addEventListener("click", () => {
+      if(document.body.classList.contains("auth-locked")) return;
+      if(!dialog.open) dialog.showModal();
+      input.focus();
+    });
+    closeBtn.addEventListener("click", () => dialog.close());
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const question = input.value.trim();
+      if(!question || sendBtn.disabled) return;
+
+      if(!window.__campusAgent || typeof window.__campusAgent.askAgent !== "function"){
+        addMessage("AI 问答模块尚未加载，请刷新页面后重试。", "assistant error");
+        return;
+      }
+
+      addMessage(question, "user");
+      input.value = "";
+      input.disabled = true;
+      sendBtn.disabled = true;
+      sendBtn.textContent = "回答中…";
+
+      const answerBubble = addMessage("", "assistant");
+      try{
+        const answer = await window.__campusAgent.askAgent(
+          question,
+          history,
+          (delta, fullAnswer) => {
+            answerBubble.textContent = fullAnswer;
+            messagesNode.scrollTop = messagesNode.scrollHeight;
+          }
+        );
+        answerBubble.textContent = answer || "清单里没有找到相关信息。";
+        history.push(
+          { role:"user", content:question },
+          { role:"assistant", content:answerBubble.textContent }
+        );
+        if(history.length > 6) history.splice(0, history.length - 6);
+      }catch(error){
+        answerBubble.classList.add("error");
+        answerBubble.textContent = "暂时无法回答：" + (error && error.message ? error.message : "请稍后重试。");
+      }finally{
+        input.disabled = false;
+        sendBtn.disabled = false;
+        sendBtn.textContent = "发送";
+        input.focus();
+        messagesNode.scrollTop = messagesNode.scrollHeight;
+      }
+    });
+  })();
+
+
 
   /* 截图 → 文字 */
   async function ocrImage(dataURL){
