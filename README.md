@@ -10,7 +10,7 @@
 
 | 用途 | 地址 |
 | --- | --- |
-| **小组集成版（功能验证用这个）** | https://campus-guest-checklist-93196.app.workbuddy.host/?sharecode=LURAEYGTMA |
+| **小组应用（集成版待发布，当前仍是旧版）** | https://campus-guest-checklist-93196.app.workbuddy.host/?sharecode=LURAEYGTMA |
 | 完整功能版（旧个人版，AI 识别 / 账号同步可用） | https://campus-guest-checklist.app.workbuddy.host/?sharecode=R5ZNJVAVPN |
 | 本仓库部署后的 GitHub Pages（代码 / 静态展示） | https://15000237536.github.io/campus-checklist/ |
 
@@ -165,7 +165,9 @@ window.__streamText(params, onDelta)     // → Promise<string>
 1. **挂载时机**：成员 1 的脚本块必须排在界面层脚本块**之后**、`</body>` 之前（当前顺序正确）。不能把它挪进界面层的 IIFE 里。
 2. **`sink` 契约**：确认 `botBubble()` 返回对象始终有 `append` / `replace` / `finish`；`append` 收到的是纯文本增量（不是 JSON、不带 markdown 包装）。
 3. **只读**：在面板里问一句后刷新页面，核对清单条数、完成状态、`localStorage` 均未变化；逻辑层不得出现 `persist` / `saveState` / `removeTask` 等写操作。
-4. **功能验证地址**：请在 **93196 小组应用链接**上测（见「在线地址」），不要用 GitHub Pages 版测 AI 问答——云端网关按 `publishableKey` 校验来源域名，`*.github.io` 下模型请求和登录接口大概率返回 403。
+4. **功能验证地址（当前最重要的待办）**：本仓库的集成版**只部署到了 GitHub Pages**；`campus-guest-checklist-93196` 那个小组应用链接目前**仍是改动前的旧版**（292,110 字节，无 `buildContext`、无 `aiChatResponder`）。联调前需先把本仓库的 `index.html` **发布（更新）到 93196 应用**，再由成员 2 按分工完成 ⑥ 发布与测试记录。
+   - 不要在 GitHub Pages 版测 AI 问答：云端网关按 `publishableKey` 校验来源域名，`*.github.io` 下模型请求和登录接口大概率返回 403。
+   - 93196 是 WorkBuddy 发布的独立云应用，本地暂无它的发布源目录；用新目录重新发布会换掉分享链接并可能破坏同源云调用，因此建议由持有该应用本地源目录/发布权限的成员 2 原地更新。
 5. **边界用例**：`__campusAgent.buildContext()` 控制台输出是否只含未完成项、按截止时间升序、无截止排最后、已脱敏；再实问「这周有什么要交的」「哪些已经逾期」，确认回答不编造、按北京时间周一至周日计算。
 
 ### 成员 1 交给成员 3 的东西
