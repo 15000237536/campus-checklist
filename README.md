@@ -10,12 +10,14 @@
 
 | 用途 | 地址 |
 | --- | --- |
-| **小组应用（集成版待发布，当前仍是旧版）** | https://campus-guest-checklist-93196.app.workbuddy.host/?sharecode=LURAEYGTMA |
+| **联调 / 演示（AI 问答可用，WorkBuddy 域名同源）** | https://campus-guest-checklist-13198.app.workbuddy.host/?sharecode=H3FQ2A32GR |
+| 小组应用（集成版待发布，当前仍是旧版） | https://campus-guest-checklist-93196.app.workbuddy.host/?sharecode=LURAEYGTMA |
 | 完整功能版（旧个人版，AI 识别 / 账号同步可用） | https://campus-guest-checklist.app.workbuddy.host/?sharecode=R5ZNJVAVPN |
 | 本仓库部署后的 GitHub Pages（代码 / 静态展示） | https://15000237536.github.io/campus-checklist/ |
 
 > 三个地址的清单数据不互通：未登录时清单保存在各自域名的浏览器 `localStorage` 里；登录后的云端数据跟随页面里 `window.__CLOUD_CONFIG__` 所绑定的那个应用。
-> 当前 `index.html` 绑定的是 **93196 小组应用**，因此本仓库的 Pages 版会读写小组应用的云资源。
+> 当前根目录 `index.html` 是**同源可用版（13198）**：已激活云服务并开启 LLM，代码与云配置同源，AI 问答在 13198 域名下可用。原 **93196 绑定版**已归档到 `93196绑定版/index.html`，供成员 2 原地更新原链接时使用。
+> 注意：GitHub Pages 域名与云配置不同源，Pages 版只能看界面和代码，**AI 问答 / 登录 / 云同步会 403**（详见下方功能限制表）；正式运行请用 WorkBuddy 域名。
 
 ---
 
@@ -31,6 +33,13 @@
 │   ├── 成员1-新增代码片段.html      # 带 <script> 包裹、可整段复制的片段
 │   ├── 线上原始版本-备份.html       # 改动前的线上原版（292,110 字节）
 │   └── 集成前备份.html             # 成员 2/3 完成、成员 1 集成前的版本
+├── 同源可用版-13198/               # 13198 联调站点源码（与根目录 index.html 一致）
+│   ├── index.html
+│   └── vendor/workbuddy-cloud-sdk.js
+├── 93196绑定版/                    # 93196 小组应用绑定版（供成员 2 原地更新原链接）
+│   └── index.html
+├── 恢复问答-操作说明.md              # 原地更新 93196 的步骤与验收清单
+├── 给成员三-交接包.md               # 界面层联调交接文档
 ├── 提示词-闲聊与具体任务判别.md      # AI 提示词设计文档
 ├── .nojekyll                       # 让 GitHub Pages 保留原样文件，不走 Jekyll
 ├── .gitignore

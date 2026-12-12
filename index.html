@@ -2005,7 +2005,10 @@ html[data-theme="dark"] .auth-spin{border-color:#0e111a3d;border-top-color:#0e11
      · 首选：本站自托管副本 vendor/workbuddy-cloud-sdk.js，同源加载，
        不再依赖 cdn.jsdelivr.net（该 CDN 在部分国内网络下会加载失败）
      · 兜底：万一自托管副本缺失，仍同步回退到 CDN，页面时序不变 -->
-<script src="vendor/workbuddy-cloud-sdk.js"></script>
+<script>
+  /* 发布平台对子路径资源也校验 sharecode，故把页面查询串原样带上，保证同源副本能取到 */
+  document.write('<script src="vendor/workbuddy-cloud-sdk.js' + location.search + '"><\/script>');
+</script>
 <script>
   if(!window.WorkBuddyCloud){
     document.write('<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"><\/script>');
@@ -2016,8 +2019,8 @@ html[data-theme="dark"] .auth-spin{border-color:#0e111a3d;border-top-color:#0e11
      endpoint 必须与发布域名同源，publishableKey 必须是本应用自己的，
      两者都从云端 publicConfig 原样写入，切勿从其他应用复制。*/
   window.__CLOUD_CONFIG__ = {
-    endpoint: "https://campus-guest-checklist-93196.app.workbuddy.host",
-    publishableKey: "wbpk_cTPageyeVBkxDVUXEJoiHq_21sFEU6LlCABu1P94LHnLmMX8K0jNBow",
+    endpoint: "https://campus-guest-checklist-13198.app.workbuddy.host",
+    publishableKey: "wbpk_E85c156fgQYnQ8PO6DOE9x_xTSVWkbItaj7SyyTm0aqhVwhvEInjJVG",
     oauthRelayBaseUrl: "https://www.workbuddy.cn/v2/as/genie-baas/oauth"
   };
 
