@@ -10,10 +10,12 @@
 
 | 用途 | 地址 |
 | --- | --- |
-| 完整功能版（AI 识别 / 账号同步可用） | https://campus-guest-checklist.app.workbuddy.host/?sharecode=R5ZNJVAVPN |
-| 本仓库部署后的 GitHub Pages | `https://<你的GitHub用户名>.github.io/<仓库名>/` |
+| **小组集成版（功能验证用这个）** | https://campus-guest-checklist-93196.app.workbuddy.host/?sharecode=LURAEYGTMA |
+| 完整功能版（旧个人版，AI 识别 / 账号同步可用） | https://campus-guest-checklist.app.workbuddy.host/?sharecode=R5ZNJVAVPN |
+| 本仓库部署后的 GitHub Pages（代码 / 静态展示） | https://15000237536.github.io/campus-checklist/ |
 
-> 两个地址的数据不互通：清单保存在各自域名的浏览器 `localStorage` 里。
+> 三个地址的清单数据不互通：未登录时清单保存在各自域名的浏览器 `localStorage` 里；登录后的云端数据跟随页面里 `window.__CLOUD_CONFIG__` 所绑定的那个应用。
+> 当前 `index.html` 绑定的是 **93196 小组应用**，因此本仓库的 Pages 版会读写小组应用的云资源。
 
 ---
 
@@ -24,6 +26,11 @@
 ├── index.html                      # 站点主文件（全部 HTML / CSS / JS 都在这里）
 ├── vendor/
 │   └── workbuddy-cloud-sdk.js      # 云端 SDK（相对路径引用，子路径部署可用）
+├── 成员1-交付/                     # 小组集成版交付物（成员 1 → 成员 3）
+│   ├── 成员1-新增代码.js            # 新增逻辑的纯 JS 源文件（权威版）
+│   ├── 成员1-新增代码片段.html      # 带 <script> 包裹、可整段复制的片段
+│   ├── 线上原始版本-备份.html       # 改动前的线上原版（292,110 字节）
+│   └── 集成前备份.html             # 成员 2/3 完成、成员 1 集成前的版本
 ├── 提示词-闲聊与具体任务判别.md      # AI 提示词设计文档
 ├── .nojekyll                       # 让 GitHub Pages 保留原样文件，不走 Jekyll
 ├── .gitignore
@@ -86,23 +93,33 @@ git push -u origin main
 - **账号与同步**：邮箱注册 / 密码登录 / 验证码登录 / 密码重置、登录后云端拉取清单；另有「游客体验 · 一键进入」本地模式。
 - **提示词设计**：区分闲聊与具体任务的 System / User 双层提示词，见 `提示词-闲聊与具体任务判别.md`。
 
-### 智能体接口（给界面层调用）
+### 智能体接口（小组集成版 · 给界面层调用）
 
 ```js
-window.__campusAgent.buildContext()                    // → string，当前清单快照，每次调用现场重读
-window.__campusAgent.askAgent(q, history, onDelta)     // → Promise<string>
-//   q        本轮问题
-//   history  历史消息 [{role:"user"|"assistant", content:"..."}]，可省略
-//   onDelta  可选，(片段, 累计全文) => void，用于逐字显示
+// 界面层（成员 3）调用：
+window.aiChatResponder(question, sink)   // → Promise<string>，返回完整回答
+//   question  本轮问题（string）
+//   sink      成员 3 的 botBubble() 返回的对象：
+//             sink.append(delta) 逐字追加 / sink.replace(text) 整段替换 / sink.finish() 收尾
+
+// 逻辑层（成员 1）暴露，供控制台自查：
+window.__campusAgent.buildContext()      // → string，当前清单快照（每次现场重读、已脱敏）
+window.__campusAgent.askAgent(q, sink)   // → Promise<string>
+window.__campusAgent.limits / .model     // 截断与模型参数
+
+// 底层流式通道（截图识别模块暴露，逻辑层复用同一登录态）：
+window.__streamText(params, onDelta)     // → Promise<string>
 ```
 
-输出行格式：`- 高数作业 · 截止 2026-12-10 23:59 · 学习`
+`buildContext()` 输出行格式：`- 高数作业 · 截止 2026-12-10 23:59 · 学习 · 未逾期/未注明`
+
+只读约束：只调用 `tasks()` / `state.completed` / `state.deleted` / `formatTime()`，不调用任何持久化或写入接口。
 
 ---
 
 ## ⚠️ 重要：GitHub Pages 域名下的功能限制
 
-页面里的云端配置（`window.__CLOUD_CONFIG__`）绑定的是 WorkBuddy 托管应用 `campus-guest-checklist`，云端网关会按 `publishableKey` **校验请求来源域名**。因此部署到 `*.github.io` 之后：
+页面里的云端配置（`window.__CLOUD_CONFIG__`）当前绑定的是 WorkBuddy 托管应用 `campus-guest-checklist-93196`（小组集成版），云端网关会按 `publishableKey` **校验请求来源域名**。因此部署到 `*.github.io` 之后：
 
 | 功能 | GitHub Pages | 说明 |
 | --- | --- | --- |
@@ -122,3 +139,38 @@ window.__campusAgent.askAgent(q, history, onDelta)     // → Promise<string>
 - 清单数据：`localStorage`（key `campus-organizer-v1`），正式账号另有一份云端同步副本。
 - 智能体只读：只调用 `tasks()` 与 `state.completed`，不写任何 `state` 字段、不调用持久化接口。
 - 提示词硬约束：原文没写日期一律为 `null`，「宁可判闲聊，也不凭空造待办」，抑制模型幻觉。
+
+---
+
+## 小组集成版 · 成员 1 ↔ 成员 3 对接清单
+
+### 分工边界（谁改哪块）
+
+| 部分 | 负责人 | 文件 / 位置 |
+| --- | --- | --- |
+| 悬浮入口、对话面板、消息气泡、逐字显示 | 成员 3 | `index.html` 内 `#aiChatFab` / `#aiChatDialog` 及「对话问答智能体 · 界面层」脚本块 |
+| `buildContext()`、系统提示、脱敏、接通云端流式通道 | 成员 1 | 末尾「成员 1：清单上下文 + 只读 AI 问答」脚本块、本目录 `成员1-交付/` |
+| 面板隐私提示、只读声明、约束文案 | 成员 2 | `index.html` 的 `#aiChatDialog` header 等 |
+| 三方合并、集成排查 | 成员 1 | `index.html`（已合并完成） |
+
+### 已经对接好的接口（成员 3 不用改界面代码）
+
+- 界面层在提交问题时调用 `window.aiChatResponder(q, sink)`；成员 1 的代码在**页面最后一个脚本块**把它挂上。
+- `sink.append(delta)` → 逐字写进助手气泡；`sink.replace(text)` → 整段替换；`sink.finish()` 由界面层在 `finally` 里调用。
+- 逻辑层返回完整回答字符串；若返回空串，界面层会显示「清单里没有可用的回答内容」；抛错时显示「抱歉，暂时无法生成回答」。
+- 界面层原有的兜底文案「回答服务尚未接入」只在 `aiChatResponder` 未挂载时出现，**集成版不会走到**。
+
+### 成员 1 与成员 3 需要一起确认的 5 件事
+
+1. **挂载时机**：成员 1 的脚本块必须排在界面层脚本块**之后**、`</body>` 之前（当前顺序正确）。不能把它挪进界面层的 IIFE 里。
+2. **`sink` 契约**：确认 `botBubble()` 返回对象始终有 `append` / `replace` / `finish`；`append` 收到的是纯文本增量（不是 JSON、不带 markdown 包装）。
+3. **只读**：在面板里问一句后刷新页面，核对清单条数、完成状态、`localStorage` 均未变化；逻辑层不得出现 `persist` / `saveState` / `removeTask` 等写操作。
+4. **功能验证地址**：请在 **93196 小组应用链接**上测（见「在线地址」），不要用 GitHub Pages 版测 AI 问答——云端网关按 `publishableKey` 校验来源域名，`*.github.io` 下模型请求和登录接口大概率返回 403。
+5. **边界用例**：`__campusAgent.buildContext()` 控制台输出是否只含未完成项、按截止时间升序、无截止排最后、已脱敏；再实问「这周有什么要交的」「哪些已经逾期」，确认回答不编造、按北京时间周一至周日计算。
+
+### 成员 1 交给成员 3 的东西
+
+- 本仓库链接（`15000237536/campus-checklist`），重点三个文件：`index.html`（已合并）、`成员1-交付/成员1-新增代码.js`、`成员1-交付/成员1-新增代码片段.html`。
+- 一句话接口说明：`window.aiChatResponder(question, sink)`，界面层只管 `sink.append(delta)`，回答逻辑已接好。
+- 本 README 的「对接清单」章节 + 上面的 5 条确认项，作为联调 checklist。
+- 两份备份（`线上原始版本-备份.html`、`集成前备份.html`）用于回滚，不需要成员 3 改动。
